@@ -85,10 +85,11 @@ function render(){
  [...$("bd").children].forEach((el,k)=>{
   const x=k%8,y=k>>3,q=flip?F[7-x]+(y+1):F[x]+(8-y),c=piece(p.fen,q);
   el.dataset.q=q;
-  el.className="s"+((x+y)%2?" d":"")+(last.includes(q)&&last?" last":"")+(sel===q?" sel":"")+(sel&&p.legal.some(u=>u.startsWith(sel+q))?" to":"")+(p.check&&c===(turn(p.fen)==="w"?"K":"k")?" chk":"");
+  el.className="s"+((x+y)%2?" d":"")+(last.includes(q)&&last?" last":"")+(sel===q?" sel":"")+(sel&&p.legal.some(u=>u.startsWith(sel+q))?" to":"")+(sel&&piece(p.fen,q)&&p.legal.some(u=>u.startsWith(sel+q))?" capture":"")+(p.check&&c===(turn(p.fen)==="w"?"K":"k")?" chk":"");
   el.innerHTML=(c?`<span class="${c<"a"?"wp":"bp"}">${G[c.toLowerCase()]}\uFE0E</span>`:"")+(y===7||x===0?`<small>${x===0?q[1]:""}${y===7?q[0]:""}</small>`:"");
  });
  const show=arrows&&best,a=$("ar"),h=$("hd");a.style.display=h.style.display=show?"":"none";
+ $("info").style.display=arrows?"":"none";
  if(show){const[s,t]=[xy(best.slice(0,2)),xy(best.slice(2,4))];a.setAttribute("x1",s[0]+.5);a.setAttribute("y1",s[1]+.5);a.setAttribute("x2",t[0]+.5);a.setAttribute("y2",t[1]+.5);h.setAttribute("cx",t[0]+.5);h.setAttribute("cy",t[1]+.5);}
  $("b").classList.toggle("flip",flip);
  let ev="…";
@@ -124,7 +125,10 @@ $("first").onclick=()=>go(0);$("prev").onclick=()=>go(view-1);$("next").onclick=
 $("hist").onclick=$("rev").onclick=e=>{const v=e.target.dataset.v;if(v)go(+v);};
 $("dp").onchange=()=>{pump();render();};
 $("deep").onclick=()=>{const s=$("dp"),n=Math.min(30,depth()+4);s.add(new Option(n));s.value=n;pump();render();};
-$("arr").onclick=e=>{arrows=!arrows;e.target.textContent="Arrows: "+(arrows?"on":"off");render();};
+$("arr").onclick=e=>{arrows=!arrows;e.target.textContent="Hints: "+(arrows?"on":"off");render();};
+$("fs").onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){$("st").textContent="Full screen is not available in this browser.";}}
+document.addEventListener("fullscreenchange",()=>{$("fs").textContent=document.fullscreenElement?"⛶ Exit full screen":"⛶ Full screen";});
+$("arr").textContent="Hints: "+(arrows?"on":"off");
 $("snd").onclick=e=>{sound=!sound;e.target.textContent="Sound: "+(sound?"on":"off");};
 $("thm").onclick=()=>document.body.classList.toggle("light");
 $("pgnx").onclick=()=>{$("io").value=(start!==START?`[SetUp "1"]\n[FEN "${start}"]\n\n`:"")+moves.map((m,i)=>(turn(pos[i].fen)==="w"?pos[i].fen.split(" ")[5]+". ":i?"":pos[i].fen.split(" ")[5]+"... ")+m.san).join(" ")+" "+(pos.at(-1).over?.result||"*");};
