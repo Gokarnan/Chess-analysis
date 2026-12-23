@@ -14,3 +14,10 @@ In two-player mode, after each move check the best move, evaluation, bar and ico
 
 ## Notes
 `chessgame.js` (rules) comes from the Stockfish.js repository, used in place of chess.js. GPLv3: see Copying.txt.
+
+## Visual polish update
+- Board pieces are now individually drawn vector SVGs, so they stay crisp and consistently aligned on phone and desktop screens.
+- Move-quality badges use custom vector emblems rather than emoji/font characters.
+- Moves animate into their destination; captures get a short impact-ring effect.
+- The checked king pulses, and checkmate triggers a board-centred reveal.
+- Animations are local CSS/SVG effects and work offline; Stockfish and the chess rules are unchanged.
