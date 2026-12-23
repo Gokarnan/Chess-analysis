@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),START=ChessGame.START_FEN,F="abcdefgh";
 const G={p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚"},V={p:1,n:3,b:3,r:5,q:9,k:0};
 let start=START,moves=[],redo=[],view=0,sel=null,flip=false,arrows=true,sound=true,human="w",pos=[],cache={};
-let eng,ready=false,job=null,err="",lastFx=null;
+let eng,ready=false,job=null,err="",lastFx=null,animateNext=false;
 
 const turn=f=>f.split(" ")[1];
 
@@ -100,7 +100,7 @@ function play(uci){
  const g=new ChessGame(before.fen),x=g.make_uci(uci);if(!x)return;
  moves=moves.slice(0,view);moves.push({uci,san:x.san});redo=[];view=moves.length;sel=null;rebuild();
  lastFx={from,to,capture:!!captured,check:pos[view].check,mate:!!pos[view].over&&pos[view].check};
- beep();render();pump();
+ animateNext=true;beep();render();pump();
  if(pos[view].over){$("rv").open=true;}
 }
 function tryMove(from,to){
@@ -118,15 +118,17 @@ function render(){
   const x=k%8,y=k>>3,q=flip?F[7-x]+(y+1):F[x]+(8-y),c=piece(p.fen,q);
   el.dataset.q=q;
   const isReviewFrom=!!reviewMove&&q===reviewMove.uci.slice(0,2),isReviewTo=!!reviewMove&&q===reviewMove.uci.slice(2,4);
-  const fx=lastFx&&lastFx.to===q&&view===moves.length;
+  const fx=animateNext&&lastFx&&lastFx.to===q&&view===moves.length;
   const kingSquare=p.check&&c===(turn(p.fen)==="w"?"K":"k");
   el.className="s"+((x+y)%2?" d":"")+(last.includes(q)&&last?" last":"")+(sel===q?" sel":"")+(sel&&p.legal.some(u=>u.startsWith(sel+q))?" to":"")+(sel&&piece(p.fen,q)&&p.legal.some(u=>u.startsWith(sel+q))?" capture":"")+(kingSquare?" chk":"")+(lastFx?.mate&&kingSquare?" mate":"")+(fx&&c?" moving":"")+(fx&&lastFx.capture?" capture-flash":"")+(isReviewFrom?" review-from":"")+(isReviewTo?" review-to":"");
   let pieceMarkup=c?pieceSVG(c):"";
-  if(fx&&c){const a=xy(lastFx.from),b=xy(lastFx.to),dx=((a[0]-b[0])/.88*100).toFixed(1),dy=((a[1]-b[1])/.88*100).toFixed(1);pieceMarkup=pieceMarkup.replace('class="piece ',`style="--dx:${dx}%;--dy:${dy}%" class="piece `);}
+  if(fx&&c){const a=xy(lastFx.from),b=xy(lastFx.to),dx=((a[0]-b[0])*100).toFixed(1),dy=((a[1]-b[1])*100).toFixed(1);pieceMarkup=pieceMarkup.replace('class="piece ',`style="--dx:${dx}%;--dy:${dy}%" class="piece `);}
   const coord=(y===7||x===0)?`<span class="coord">${x===0?q[1]:""}${y===7?q[0]:""}</span>`:"";
   const matedKing=!!(p.over?.reason==="checkmate"&&p.check&&c===(turn(p.fen)==="w"?"K":"k"));
-  el.innerHTML=pieceMarkup+coord+(isReviewTo&&reviewClass?`<b class="rating-badge ${badgeClass}" title="${reviewClass.name}: ${reviewClass.why}">${badgeSVG(reviewClass.name)}</b>`:"")+(matedKing?`<b class="outcome-badge mate" title="Checkmate">${outcomeSVG("mate")}</b>`:"");
+  el.innerHTML=pieceMarkup+coord+(isReviewTo&&reviewClass?`<b class="rating-badge ${badgeClass}" title="${reviewClass.name}: ${reviewClass.why}">${badgeSVG(reviewClass.name)}</b>`:"")+(matedKing?`<b class="outcome-badge mate" title="Checkmate">${outcomeSVG("mate")}<span>MATE</span></b>`:"");
  });
+ // Play the movement animation only on the move event, never on later analysis/layout renders.
+ animateNext=false;
  const oldOutcome=$("w").querySelector(":scope > .outcome-badge.draw");if(oldOutcome)oldOutcome.remove();
  if(p.over&&p.over.result==="1/2-1/2"){
   const badge=document.createElement("div");badge.className="outcome-badge draw";badge.title="Draw: "+p.over.reason;badge.innerHTML=outcomeSVG("draw")+`<span>DRAW · ${p.over.reason.toUpperCase()}</span>`;$("w").append(badge);
